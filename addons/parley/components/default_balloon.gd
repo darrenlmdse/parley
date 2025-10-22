@@ -40,7 +40,7 @@ func start(p_ctx: ParleyContext, p_dialogue_sequence_ast: ParleyDialogueSequence
 	is_waiting_for_input = false
 	ctx = p_ctx
 	dialogue_sequence_ast = p_dialogue_sequence_ast
-	if p_start_node is ParleyDialogueNodeAst or p_start_node is ParleyDialogueOptionNodeAst:
+	if p_start_node is ParleyDialogueNodeAst or p_start_node is ParleyDialogueOptionNodeAst or p_start_node is ParleyDialogueOptionLiveNodeAst:
 		current_node_asts = [p_start_node]
 	elif p_start_node:
 		var run_result: ParleyRunResult = await ParleyDialogueSequenceAst.run(ctx, dialogue_sequence_ast, p_start_node)
@@ -107,7 +107,7 @@ func _build_next_children(current_children: Array[Node], current_node_ast: Parle
 	var next_children: Array[Node] = []
 	if is_instance_of(current_node_ast, ParleyDialogueNodeAst) and not (current_node_ast as ParleyDialogueNodeAst).text.is_empty():
 		next_children.append_array(await _build_next_dialogue_children(current_node_ast))
-	elif current_node_asts.filter(func(_n: ParleyNodeAst) -> bool: return is_instance_of(current_node_ast, ParleyDialogueOptionNodeAst)).size() == current_node_asts.size():
+	elif current_node_asts.filter(func(_n: ParleyNodeAst) -> bool: return (is_instance_of(current_node_ast, ParleyDialogueOptionNodeAst) or is_instance_of(current_node_ast, ParleyDialogueOptionLiveNodeAst))).size() == current_node_asts.size():
 		next_children.append_array(_build_next_dialogue_option_children(current_children))
 	else:
 		push_error(ParleyUtils.log.error_msg("Invalid dialogue balloon nodes. Stopping processing. Check whether the Dialogue and Dialogue Option Nodes are fully populated with data."))
@@ -122,6 +122,16 @@ func _build_next_dialogue_children(current_node_ast: ParleyNodeAst) -> Array[Nod
 		# because it effectively is now
 		var previous_dialogue_option_container: ParleyDialogueContainer = dialogue_container.instantiate()
 		var dialogue_option_node_ast: ParleyDialogueOptionNodeAst = previous_node_ast
+		var previous_node_dialogue_ast: ParleyDialogueNodeAst = ParleyDialogueNodeAst.new(dialogue_option_node_ast.id, dialogue_option_node_ast.position, dialogue_option_node_ast.character, dialogue_option_node_ast.text)
+		previous_dialogue_option_container.dialogue_node = previous_node_dialogue_ast
+		previous_dialogue_option_container.set_meta('ast', previous_node_dialogue_ast)
+		next_children.append(previous_dialogue_option_container)
+		next_children.append(_create_horizontal_separator(previous_dialogue_option_container))
+	elif previous_node_ast is ParleyDialogueOptionLiveNodeAst:
+		# Generate a new dialogue instance as if it were a dialogue
+		# because it effectively is now
+		var previous_dialogue_option_container: ParleyDialogueContainer = dialogue_container.instantiate()
+		var dialogue_option_node_ast: ParleyDialogueOptionLiveNodeAst = previous_node_ast
 		var previous_node_dialogue_ast: ParleyDialogueNodeAst = ParleyDialogueNodeAst.new(dialogue_option_node_ast.id, dialogue_option_node_ast.position, dialogue_option_node_ast.character, dialogue_option_node_ast.text)
 		previous_dialogue_option_container.dialogue_node = previous_node_dialogue_ast
 		previous_dialogue_option_container.set_meta('ast', previous_node_dialogue_ast)
@@ -148,6 +158,7 @@ func _build_next_dialogue_option_children(current_children: Array[Node]) -> Arra
 	var dialogue_options_container_instance: ParleyDialogueOptionsMenu = dialogue_options_container.instantiate()
 	dialogue_options_container_instance.dialogue_options = current_node_asts
 	ParleyUtils.signals.safe_connect(dialogue_options_container_instance.dialogue_option_selected, _on_dialogue_options_container_dialogue_option_selected)
+	ParleyUtils.signals.safe_connect(dialogue_options_container_instance.dialogue_option_live_selected, _on_dialogue_options_container_dialogue_option_live_selected)
 	next_children.append(dialogue_options_container_instance)
 	return next_children
 
@@ -290,4 +301,7 @@ func _on_next_dialogue_button_gui_input(event: InputEvent, item: Control) -> voi
 
 func _on_dialogue_options_container_dialogue_option_selected(current_node: ParleyDialogueOptionNodeAst) -> void:
 	next(current_node)
+
+func _on_dialogue_options_container_dialogue_option_live_selected(current_node: ParleyDialogueOptionLiveNodeAst) -> void:
+	next(current_node)	
 #endregion

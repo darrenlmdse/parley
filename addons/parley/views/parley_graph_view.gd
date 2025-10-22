@@ -11,6 +11,7 @@ var character_store: ParleyCharacterStore = ParleyCharacterStore.new(): set = _s
 #region SETUP
 const dialogue_node_scene: PackedScene = preload("../components/dialogue/dialogue_node.tscn")
 const dialogue_option_node_scene: PackedScene = preload("../components/dialogue_option/dialogue_option_node.tscn")
+const dialogue_option_live_node_scene: PackedScene = preload("../components/dialogue_option_live/dialogue_option_live_node.tscn")
 const action_node_scene: PackedScene = preload("../components/action/action_node.tscn")
 const condition_node_scene: PackedScene = preload("../components/condition/condition_node.tscn")
 const match_node_scene: PackedScene = preload("../components/match/match_node.tscn")
@@ -73,6 +74,8 @@ func _register_node(ast_node: ParleyNodeAst) -> ParleyGraphNode:
 			graph_node = _create_dialogue_node(ast_node as ParleyDialogueNodeAst)
 		ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION:
 			graph_node = _create_dialogue_option_node(ast_node as ParleyDialogueOptionNodeAst)
+		ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE:
+			graph_node = _create_dialogue_option_live_node(ast_node as ParleyDialogueOptionLiveNodeAst)
 		ParleyDialogueSequenceAst.Type.CONDITION:
 			graph_node = _create_condition_node(ast_node as ParleyConditionNodeAst)
 		ParleyDialogueSequenceAst.Type.MATCH:
@@ -238,6 +241,14 @@ func _create_dialogue_node(ast_node: ParleyDialogueNodeAst) -> ParleyGraphNode:
 
 func _create_dialogue_option_node(ast_node: ParleyDialogueOptionNodeAst) -> ParleyGraphNode:
 	var node: ParleyDialogueOptionNode = dialogue_option_node_scene.instantiate()
+	node.id = ast_node.id
+	node.name = get_ast_node_name(ast_node)
+	node.character = character_store.get_character_by_ref(ast_node.character).name
+	node.option = ast_node.text
+	return node
+
+func _create_dialogue_option_live_node(ast_node: ParleyDialogueOptionLiveNodeAst) -> ParleyGraphNode:
+	var node: ParleyDialogueOptionLiveNode = dialogue_option_live_node_scene.instantiate()
 	node.id = ast_node.id
 	node.name = get_ast_node_name(ast_node)
 	node.character = character_store.get_character_by_ref(ast_node.character).name

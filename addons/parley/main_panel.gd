@@ -10,6 +10,7 @@ const export_to_csv_icon: CompressedTexture2D = preload("./assets/Export.svg")
 const insert_after_icon: CompressedTexture2D = preload("./assets/InsertAfter.svg")
 const dialogue_icon: CompressedTexture2D = preload("./assets/Dialogue.svg")
 const dialogue_option_icon: CompressedTexture2D = preload("./assets/DialogueOption.svg")
+const dialogue_option_live_icon: CompressedTexture2D = preload("./assets/DialogueOptionLive.svg")
 const condition_icon: CompressedTexture2D = preload("./assets/Condition.svg")
 const action_icon: CompressedTexture2D = preload("./assets/Action.svg")
 const start_node_icon: CompressedTexture2D = preload("./assets/Start.svg")
@@ -157,6 +158,9 @@ func _set_node_ast(new_node_ast: ParleyNodeAst) -> void:
 		ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION:
 			var dialogue_option_node_ast: ParleyDialogueOptionNodeAst = new_node_ast
 			_on_dialogue_option_node_editor_dialogue_option_node_changed(dialogue_option_node_ast.id, dialogue_option_node_ast.character, dialogue_option_node_ast.text)
+		ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE:
+			var dialogue_option_node_ast: ParleyDialogueOptionLiveNodeAst = new_node_ast
+			_on_dialogue_option_live_node_editor_dialogue_option_live_node_changed(dialogue_option_node_ast.id, dialogue_option_node_ast.character, dialogue_option_node_ast.text)
 		ParleyDialogueSequenceAst.Type.CONDITION:
 			var condition_node_ast: ParleyConditionNodeAst = new_node_ast
 			_on_condition_node_editor_condition_node_changed(condition_node_ast.id, condition_node_ast.description, condition_node_ast.combiner, condition_node_ast.conditions)
@@ -226,6 +230,7 @@ func _setup_insert_menu() -> void:
 	popup.add_separator("Dialogue")
 	popup.add_icon_item(dialogue_icon, ParleyDialogueSequenceAst.get_type_name(ParleyDialogueSequenceAst.Type.DIALOGUE), ParleyDialogueSequenceAst.Type.DIALOGUE)
 	popup.add_icon_item(dialogue_option_icon, ParleyDialogueSequenceAst.get_type_name(ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION), ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION)
+	popup.add_icon_item(dialogue_option_live_icon, ParleyDialogueSequenceAst.get_type_name(ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE), ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE)
 	popup.add_separator("Conditions")
 	popup.add_icon_item(condition_icon, ParleyDialogueSequenceAst.get_type_name(ParleyDialogueSequenceAst.Type.CONDITION), ParleyDialogueSequenceAst.Type.CONDITION)
 	popup.add_icon_item(condition_icon, ParleyDialogueSequenceAst.get_type_name(ParleyDialogueSequenceAst.Type.MATCH), ParleyDialogueSequenceAst.Type.MATCH)
@@ -292,36 +297,27 @@ func _on_new_dialogue_sequence_modal_dialogue_ast_created(new_dialogue_ast: Parl
 
 
 func _on_insert_id_pressed(type: ParleyDialogueSequenceAst.Type) -> void:
-	if not dialogue_ast:
-		push_warning(ParleyUtils.log.warn_msg("Unable to add Node of type %s to the Dialogue Sequence. Dialogue Sequence is not currently loaded into Parley. Please open one via the file menu in the top left-hand side." % ParleyDialogueSequenceAst.get_type_name(type)))
-		return
 	var ast_node: Variant = dialogue_ast.add_new_node(type, (graph_view.scroll_offset + graph_view.size * 0.5) / graph_view.zoom)
 	if ast_node:
 		await refresh()
 
 
 func _on_save_pressed() -> void:
-	var result: int = _save_dialogue()
-	if result != OK:
-		return
+	_save_dialogue()
 	# This is needed to reset the Graph and ensure
 	# that no weirdness is going to happen. For example
 	# move the group nodes after a save when refresh isn't present
 	await refresh()
 
 
-func _save_dialogue() -> int:
-	if not dialogue_ast or not dialogue_ast.resource_path:
-		push_error(ParleyUtils.log.error_msg("Unable to save Dialogue Sequence. Dialogue Sequence does not exist in the file system, please create one using the file menu in the top left-hand side"))
-		return ERR_DOES_NOT_EXIST
+func _save_dialogue() -> void:
 	var ok: int = ResourceSaver.save(dialogue_ast)
 	if ok != OK:
 		push_warning(ParleyUtils.log.warn_msg("Error saving the Dialogue AST: %d" % [ok]))
-		return ok
+		return
 	# This is needed to correctly reload upon file saves
 	if Engine.is_editor_hint():
 		EditorInterface.get_resource_filesystem().reimport_files([dialogue_ast.resource_path])
-	return OK
 
 func _on_arrange_nodes_button_pressed() -> void:
 	selected_node_id = null
@@ -334,19 +330,13 @@ func _on_refresh_button_pressed() -> void:
 
 func _on_test_dialogue_from_start_button_pressed() -> void:
 	# TODO: dialogue is technically async so we should ideally wait here
-	var result: int = _save_dialogue()
-	if result != OK:
-		push_error("Error saving Dialogue Sequence: %s. Unable to start Dialogue Sequence testing from start..." % error_string(result))
-		return
+	_save_dialogue()
 	if parley_manager:
 		parley_manager.run_test_dialogue_from_start(dialogue_ast)
 
 func _on_test_dialogue_from_selected_button_pressed() -> void:
 	# TODO: dialogue is technically async so we should ideally wait here
-	var result: int = _save_dialogue()
-	if result != OK:
-		push_error("Error saving Dialogue Sequence: %s. Unable to start Dialogue Sequence testing from Node %s..." % [error_string(result), selected_node_id])
-		return
+	_save_dialogue()
 	if parley_manager:
 		parley_manager.run_test_dialogue_from_selected(dialogue_ast, selected_node_id)
 #endregion
@@ -369,7 +359,7 @@ func _on_fact_store_changed() -> void:
 
 func _on_character_store_changed() -> void:
 	if character_store and dialogue_ast:
-		var nodes: Array[ParleyNodeAst] = dialogue_ast.find_nodes_by_types([ParleyDialogueSequenceAst.Type.DIALOGUE, ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION])
+		var nodes: Array[ParleyNodeAst] = dialogue_ast.find_nodes_by_types([ParleyDialogueSequenceAst.Type.DIALOGUE, ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION,  ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE])
 		for node_ast: ParleyNodeAst in nodes:
 			_set_node_ast(node_ast)
 		
@@ -417,6 +407,23 @@ func _on_dialogue_option_node_editor_dialogue_option_node_changed(id: String, ne
 	# TODO: move into graph view
 	if _selected_node is ParleyDialogueOptionNode:
 		var selected_node: ParleyDialogueOptionNode = _selected_node
+		selected_node.character = character_store.get_character_by_ref(new_character).name
+		selected_node.option = new_option_text
+
+# TODO: remove ast stuff
+func _on_dialogue_option_live_node_editor_dialogue_option_live_node_changed(id: String, new_character: String, new_option_text: String) -> void:
+	if not dialogue_ast:
+		return
+	var _ast_node: ParleyNodeAst = dialogue_ast.find_node_by_id(id)
+	var _selected_node: ParleyGraphNode = graph_view.find_node_by_id(id)
+	if not _ast_node or not _selected_node:
+		return
+	if _ast_node is ParleyDialogueOptionLiveNodeAst:
+		var ast_node: ParleyDialogueOptionLiveNodeAst = _ast_node
+		ast_node.update(new_character, new_option_text)
+	# TODO: move into graph view
+	if _selected_node is ParleyDialogueOptionLiveNode:
+		var selected_node: ParleyDialogueOptionLiveNode = _selected_node
 		selected_node.character = character_store.get_character_by_ref(new_character).name
 		selected_node.option = new_option_text
 
@@ -635,10 +642,7 @@ func _on_sidebar_edit_dialogue_ast_pressed(selected_dialogue_ast_for_edit: Parle
 
 
 func _on_edit_dialogue_sequence_modal_dialogue_ast_edited(_dialogue_ast: ParleyDialogueSequenceAst) -> void:
-	var result: int = _save_dialogue()
-	if result != OK:
-		push_error("Error saving Dialogue Sequence: %s." % error_string(result))
-		return
+	_save_dialogue()
 	# This is needed to reset the Graph and ensure
 	# that no weirdness is going to happen. For example
 	# move the group nodes after a save when refresh isn't present
