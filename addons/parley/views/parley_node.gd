@@ -7,6 +7,7 @@ class_name ParleyNodeEditor extends PanelContainer
 #region DEFS
 const DialogueNodeEditorScene: PackedScene = preload('../components/dialogue/dialogue_node_editor.tscn')
 const DialogueOptionNodeEditorScene: PackedScene = preload('../components/dialogue_option/dialogue_option_node_editor.tscn')
+const DialogueOptionLiveNodeEditorScene: PackedScene = preload('../components/dialogue_option_live/dialogue_option_live_node_editor.tscn')
 const ConditionNodeEditorScene: PackedScene = preload('../components/condition/condition_node_editor.tscn')
 const ActionNodeEditorScene: PackedScene = preload('../components/action/action_node_editor.tscn')
 const MatchNodeEditorScene: PackedScene = preload('../components/match/match_node_editor.tscn')
@@ -66,6 +67,7 @@ func _render_node() -> void:
 		match node_ast.type:
 			ParleyDialogueSequenceAst.Type.DIALOGUE: _render_dialogue_node_editor()
 			ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION: _render_dialogue_option_node_editor()
+			ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE: _render_dialogue_option_live_node_editor()
 			ParleyDialogueSequenceAst.Type.CONDITION: _render_condition_node_editor()
 			ParleyDialogueSequenceAst.Type.MATCH: _render_match_node_editor()
 			ParleyDialogueSequenceAst.Type.ACTION: _render_action_node_editor()
@@ -107,6 +109,19 @@ func _render_dialogue_option_node_editor() -> void:
 	ParleyUtils.signals.safe_connect(dialogue_option_node_editor.delete_node_button_pressed, _on_delete_node_button_pressed)
 	node_editor_container.add_child(dialogue_option_node_editor)
 
+func _render_dialogue_option_live_node_editor() -> void:
+	if not dialogue_sequence_ast:
+		push_error(ParleyUtils.log.error_msg("No Dialogue Sequence AST selected for %s, unable to render node editor" % [node_ast]))
+		return
+	var dialogue_option_live_node_ast: ParleyDialogueOptionLiveNodeAst = node_ast
+	var dialogue_option_live_node_editor: ParleyDialogueOptionLiveNodeEditor = DialogueOptionLiveNodeEditorScene.instantiate()
+	dialogue_option_live_node_editor.character_store = character_store
+	dialogue_option_live_node_editor.id = dialogue_option_live_node_ast.id
+	dialogue_option_live_node_editor.character = dialogue_option_live_node_ast.character
+	dialogue_option_live_node_editor.option = dialogue_option_live_node_ast.text
+	ParleyUtils.signals.safe_connect(dialogue_option_live_node_editor.dialogue_option_live_node_changed, _on_dialogue_option_live_node_editor_dialogue_option_node_changed)
+	ParleyUtils.signals.safe_connect(dialogue_option_live_node_editor.delete_node_button_pressed, _on_delete_node_button_pressed)
+	node_editor_container.add_child(dialogue_option_live_node_editor)
 
 func _render_condition_node_editor() -> void:
 	if not dialogue_sequence_ast:
@@ -253,6 +268,13 @@ func _on_delete_node_button_pressed(id: String) -> void:
 func _on_dialogue_option_node_editor_dialogue_option_node_changed(_id: String, character: String, option: String) -> void:
 	# TODO: we should probably just update the resource here - it would make things way easier!
 	var new_node_ast: ParleyDialogueOptionNodeAst = node_ast.duplicate(true)
+	new_node_ast.character = character
+	new_node_ast.text = option
+	node_changed.emit(new_node_ast)
+
+func _on_dialogue_option_live_node_editor_dialogue_option_node_changed(_id: String, character: String, option: String) -> void:
+	# TODO: we should probably just update the resource here - it would make things way easier!
+	var new_node_ast: ParleyDialogueOptionLiveNodeAst = node_ast.duplicate(true)
 	new_node_ast.character = character
 	new_node_ast.text = option
 	node_changed.emit(new_node_ast)

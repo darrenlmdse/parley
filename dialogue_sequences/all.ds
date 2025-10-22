@@ -205,6 +205,13 @@
       "type": "JUMP",
       "position": "(5940.0, 360.0)",
       "dialogue_sequence_ast_ref": "uid://cfaambg2fkgnh"
+    },
+    {
+      "id": "node:29",
+      "type": "DIALOGUE_OPTION_LIVE",
+      "position": "(3560.0, 0.0)",
+      "character": "uid://ceouii84qmu0w::carol",
+      "text": "Bleh bleh bleh"
     }
   ],
   "edges": [
@@ -456,6 +463,24 @@
       "from_node": "node:12",
       "from_slot": 0,
       "to_node": "node:28",
+      "to_slot": 0,
+      "should_override_colour": false,
+      "colour_override": "(0.4118, 0.4118, 0.4118, 1.0)"
+    },
+    {
+      "id": "edge:30",
+      "from_node": "node:7",
+      "from_slot": 0,
+      "to_node": "node:29",
+      "to_slot": 0,
+      "should_override_colour": false,
+      "colour_override": "(0.4118, 0.4118, 0.4118, 1.0)"
+    },
+    {
+      "id": "edge:31",
+      "from_node": "node:29",
+      "from_slot": 0,
+      "to_node": "node:9",
       "to_slot": 0,
       "should_override_colour": false,
       "colour_override": "(0.4118, 0.4118, 0.4118, 1.0)"

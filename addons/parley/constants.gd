@@ -15,6 +15,7 @@ const PARLEY_PLUGIN_METADATA: String = "ParleyPlugin"
 const PARLEY_RUNTIME_AUTOLOAD: String = "Parley"
 const PARLEY_MANAGER_SINGLETON: String = "ParleyManager"
 const PARLEY_RUNTIME_SINGLETON: String = "ParleyRuntime"
+const PARLEY_LIVE_CONDITIONS_TRAKCER_SINGLETON: String = "ParleyLiveConditionsTracker"
 #endregion
 
 #region Editor

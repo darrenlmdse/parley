@@ -34,6 +34,7 @@ func _enter_tree() -> void:
 	if Engine.is_editor_hint():
 		Engine.set_meta(ParleyConstants.PARLEY_PLUGIN_METADATA, self)
 		var parley_manager: ParleyManager = ParleyManager.get_instance()
+		var parley_live_conditions_tracker: ParleyLiveConditionsTracker = ParleyLiveConditionsTracker.get_instance()
 
 		# Import plugin setup
 		import_plugin = ParleyImportPlugin.new()

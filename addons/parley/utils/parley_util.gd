@@ -92,3 +92,26 @@ class file:
 	static func _emit_filesystem_changed(timeout: Signal) -> void:
 		EditorInterface.get_resource_filesystem().filesystem_changed.emit()
 		signals.safe_disconnect(timeout, _emit_filesystem_changed)
+
+class node:
+	static func has_only_option_types(types: Array[ParleyDialogueSequenceAst.Type]) -> bool:
+		const bench_mark := [ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION, ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE]
+		var checked := [false, false]
+		
+		if types.size() != 2:
+			return false
+
+		for t in types:
+			if t == ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION:
+				checked[0] = true
+			elif t ==ParleyDialogueSequenceAst.Type.DIALOGUE_OPTION_LIVE:
+				checked[1] = true
+		
+		for c in checked:
+			if !c:
+				return false
+		
+		return true
+
+		
+		

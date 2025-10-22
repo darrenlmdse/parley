@@ -28,7 +28,7 @@ const type_name: String = "ParleyDialogueSequenceAst"
 
 ## The type of the Dialogue AST Node
 ## Example: "DialogueAstNodeType.DIALOGUE"
-enum Type {DIALOGUE, DIALOGUE_OPTION, CONDITION, ACTION, START, END, GROUP, MATCH, JUMP, UNKNOWN}
+enum Type {DIALOGUE, DIALOGUE_OPTION, CONDITION, ACTION, START, END, GROUP, MATCH, JUMP, UNKNOWN, DIALOGUE_OPTION_LIVE}
 
 
 var is_ready: bool = false
@@ -76,6 +76,10 @@ func add_ast_node(node: Dictionary) -> void:
 			var character: String = node.get('character', '')
 			var text: String = node.get('text', '')
 			ast_node = ParleyDialogueOptionNodeAst.new(id, position, character, text)
+		Type.DIALOGUE_OPTION_LIVE:
+			var character: String = node.get('character', '')
+			var text: String = node.get('text', '')
+			ast_node = ParleyDialogueOptionLiveNodeAst.new(id, position, character, text)
 		Type.CONDITION:
 			var combiner: ParleyConditionNodeAst.Combiner = ParleyConditionNodeAst.Combiner.get(node.get('combiner'), ParleyConditionNodeAst.Combiner.ALL)
 			var description: String = node.get('description', '')
@@ -123,6 +127,8 @@ func add_new_node(type: Type, position: Vector2 = Vector2.ZERO) -> ParleyNodeAst
 			ast_node = ParleyDialogueNodeAst.new(new_id, position)
 		Type.DIALOGUE_OPTION:
 			ast_node = ParleyDialogueOptionNodeAst.new(new_id, position)
+		Type.DIALOGUE_OPTION_LIVE:
+			ast_node = ParleyDialogueOptionLiveNodeAst.new(new_id, position)
 		Type.CONDITION:
 			ast_node = ParleyConditionNodeAst.new(new_id, position)
 		Type.MATCH:
@@ -362,6 +368,8 @@ func next(ctx: ParleyContext, current_node: ParleyNodeAst = null, dry_run: bool 
 				next_nodes.append(next_node)
 			Type.DIALOGUE_OPTION:
 				next_nodes.append(next_node)
+			Type.DIALOGUE_OPTION_LIVE:
+				next_nodes.append(next_node)
 			Type.ACTION:
 				if not dry_run:
 					await _run_action(ctx, next_node)
@@ -411,8 +419,7 @@ func next(ctx: ParleyContext, current_node: ParleyNodeAst = null, dry_run: bool 
 			print_rich(ParleyUtils.log.info_msg("No AST Node types found for Dialogue tree: {types}".format({"types": types})))
 		return _process_end(ctx, dry_run)
 
-
-	if types.size() > 1:
+	if types.size() > 1 && not ParleyUtils.node.has_only_option_types(types):
 		if not dry_run:
 			print_rich(ParleyUtils.log.info_msg("Multiple AST Node types found for Dialogue tree: {types}".format({"types": types})))
 		return _process_end(ctx, dry_run)
@@ -590,6 +597,9 @@ func to_csv_lines() -> Array[PackedStringArray]:
 			Type.DIALOGUE_OPTION:
 				var node: ParleyDialogueOptionNodeAst = node_ast
 				lines.append(PackedStringArray([node.id, get_type_name(node.type), node.character, node.text]))
+			Type.DIALOGUE_OPTION_LIVE:
+				var node: ParleyDialogueOptionLiveNodeAst = node_ast
+				lines.append(PackedStringArray([node.id, get_type_name(node.type), node.character, node.text]))
 			_:
 				continue
 	return lines
@@ -603,6 +613,8 @@ static func get_type_colour(type: Type) -> Color:
 			return ParleyDialogueNodeAst.get_colour()
 		Type.DIALOGUE_OPTION:
 			return ParleyDialogueOptionNodeAst.get_colour()
+		Type.DIALOGUE_OPTION_LIVE:
+			return ParleyDialogueOptionLiveNodeAst.get_colour()
 		Type.CONDITION:
 			return ParleyConditionNodeAst.get_colour()
 		Type.ACTION:
@@ -629,7 +641,7 @@ static func get_type_name(type: Type) -> String:
 
 
 static func is_dialogue_options(p_nodes: Array[ParleyNodeAst]) -> bool:
-	return p_nodes.filter(func(node: ParleyNodeAst) -> bool: return node.type == Type.DIALOGUE_OPTION).size() > 0
+	return p_nodes.filter(func(node: ParleyNodeAst) -> bool: return (node.type == Type.DIALOGUE_OPTION or node.type == Type.DIALOGUE_OPTION_LIVE)).size() > 0
 
 
 func _parse_position_from_raw_node_ast(node: Dictionary) -> Vector2:
